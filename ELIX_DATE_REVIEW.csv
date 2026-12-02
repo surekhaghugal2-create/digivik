@@ -1,0 +1,38 @@
+sourceRow,sourceTable,sourceTableRow,sourceType,originalDay,originalDate,date,day,review
+"1","1","2","Static 1","Wednesday","12 Aug","2026-12-12","Saturday",""
+"2","1","3","Static 2","Thursday","13 Aug","2026-12-13","Sunday",""
+"3","1","4","Static 3","Friday","14 Aug","2026-12-14","Monday",""
+"4","1","5","Static 4 
+
+
+Posting remaining","Saturday","15 Aug","2026-12-15","Tuesday",""
+"5","1","6","Reel 1","Monday","17","2026-12-17","Thursday","Source month omitted; day number preserved in December 2026."
+"6","1","7","Customer photos","Tuesday","18","2026-12-18","Friday","Source month omitted; day number preserved in December 2026."
+"7","1","8","Reel 2","Wednesday","19","2026-12-19","Saturday","Source month omitted; day number preserved in December 2026."
+"8","1","9","3 Artboard plus 4 weekly calendar","Artboard","","","","Missing original date; manual scheduling required."
+"9","1","10","Static 11","monday","31st","2026-12-31","Thursday","Source month omitted; day number preserved in December 2026."
+"10","1","11","STATIC 12 
+STAFF BARTENDAR 
+
+Posting pending","Tuesday","1st","2026-12-01","Tuesday","Source month omitted; day number preserved in December 2026."
+"11","1","12","Reel 3
+1 character 
+Male model","Wed","2nd","2026-12-02","Wednesday","Source month omitted; day number preserved in December 2026."
+"12","1","13","Static 13","thu","3rd","2026-12-03","Thursday","Source month omitted; day number preserved in December 2026."
+"13","1","14","Customer  photos","Thu","3rd","2026-12-03","Thursday","Source month omitted; day number preserved in December 2026."
+"14","1","15","Reel 4","Fri","4th sep","2026-12-04","Friday",""
+"15","1","16","Reel 5","Sat","5th sep","2026-12-05","Saturday",""
+"16","1","17","Customer photos","","","","","Missing original date; manual scheduling required."
+"17","1","18","Reel 6","Thursday","5th","2026-12-05","Saturday","Source month omitted; day number preserved in December 2026."
+"18","1","19","Static 14 
+60 percent off on menu","Friday","6th","2026-12-06","Sunday","Source month omitted; day number preserved in December 2026."
+"19","1","20","Static 15","Friday","6th","2026-12-06","Sunday","Source month omitted; day number preserved in December 2026."
+"20","1","21","Reel 7 models 1 co   uple","Mon","31sep","2026-12-31","Thursday","Original source says 31sep (invalid September date); mapped to December 31 by day number. Review."
+"21","1","22","Static 16","Wed","2 sep","2026-12-02","Wednesday",""
+"22","1","23","Static 17","fri","3 sep","2026-12-03","Thursday",""
+"23","2","1","Customer pic , model","tue","1 sep","2026-12-01","Tuesday",""
+"24","2","2","Reel 8
+  1 model  juhi  extra","","5 sep","2026-12-05","Saturday",""
+"25","2","3","Reel 9  
+1 Model  juhi extra","","6 sep","2026-12-06","Sunday",""
+"26","2","4","Reel 10 extra","","6 sep","2026-12-06","Sunday",""

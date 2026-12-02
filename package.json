@@ -1,0 +1,14 @@
+{
+  "name": "digivik-workflow-local",
+  "version": "10.0.0",
+  "private": true,
+  "description": "Portable DIGIVIK WorkFlow local browser demo",
+  "scripts": {
+    "start": "node server.cjs",
+    "dev": "node server.cjs",
+    "test": "node --test tests/workflow.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
