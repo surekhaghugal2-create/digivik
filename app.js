@@ -2,12 +2,12 @@
   'use strict';
   const KEY = 'digivik-v5-data', SESSION = 'digivik-v5-session'; // Retains V5-V8 local demo data
   const roles = ['Admin', 'Admin Manager', 'CEO Manager', 'Sales Manager', 'Sales Executive', 'Social Media Manager', 'POC', 'Content Strategist', 'Content Writer', 'Graphic Designer', 'Video Editor', 'Ads Manager'];
-  const permissions = { Admin: ['Overview', 'Leads', 'Clients', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees', 'Workflow Settings'], 'Sales Manager': ['Overview', 'Leads', 'Clients', 'Tasks', 'Alerts'], 'Sales Executive': ['Overview', 'Leads', 'Tasks'], 'Social Media Manager': ['Overview', 'Clients', 'Calendar', 'Story Calendar', 'Tasks', 'Responsibility', 'Alerts'], 'POC': ['Overview', 'Clients', 'Calendar', 'Story Calendar', 'Tasks', 'Responsibility', 'Alerts', 'Performance'], 'Content Writer': ['Overview', 'Calendar', 'Story Calendar', 'Tasks', 'Alerts', 'Performance'], 'Graphic Designer': ['Overview', 'Designer Workspace', 'Tasks', 'Performance'], 'Video Editor': ['Overview', 'Tasks'], 'Ads Manager': ['Overview', 'Ads Calendar', 'Alerts'] };
+  const permissions = { Admin: ['Overview', 'Leads', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees', 'Workflow Settings'], 'Sales Manager': ['Overview', 'Leads', 'Clients', 'Tasks', 'Alerts'], 'Sales Executive': ['Overview', 'Leads', 'Tasks'], 'Social Media Manager': ['Overview', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Tasks', 'Responsibility', 'Alerts'], 'POC': ['Overview', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Tasks', 'Responsibility', 'Alerts', 'Performance'], 'Content Writer': ['Overview', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Tasks', 'Alerts', 'Performance'], 'Graphic Designer': ['Overview', 'Designer Workspace', 'Tasks', 'Performance'], 'Video Editor': ['Overview', 'Tasks'], 'Ads Manager': ['Overview', 'Ads Calendar', 'Alerts'] };
   const dashboardPages = ['Manager Dashboard', 'POC Dashboard', 'Content Strategy Dashboard', 'Sales Manager Dashboard', 'Ads Manager Dashboard', 'CEO Manager Dashboard', 'Admin Manager Dashboard', 'Graphic Designer Dashboard'];
   const dashboardRoles = { 'Manager Dashboard': ['Social Media Manager'], 'POC Dashboard': ['POC'], 'Content Strategy Dashboard': ['Content Strategist', 'Content Writer'], 'Sales Manager Dashboard': ['Sales Manager', 'Sales Executive'], 'Ads Manager Dashboard': ['Ads Manager'], 'CEO Manager Dashboard': ['CEO Manager'], 'Admin Manager Dashboard': ['Admin Manager', 'Admin'], 'Graphic Designer Dashboard': ['Graphic Designer', 'Video Editor'] };
-  permissions['Admin Manager'] = ['Overview', 'Leads', 'Clients', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees', 'Workflow Settings'];
-  permissions['CEO Manager'] = ['Overview', 'Leads', 'Clients', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees'];
-  permissions['Content Strategist'] = ['Overview', 'Clients', 'Calendar', 'Story Calendar', 'Tasks', 'Performance', 'Responsibility', 'Alerts'];
+  permissions['Admin Manager'] = ['Overview', 'Leads', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees', 'Workflow Settings'];
+  permissions['CEO Manager'] = ['Overview', 'Leads', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Ads Calendar', 'Tasks', 'Designer Workspace', 'Performance', 'Responsibility', 'Alerts', 'Employees'];
+  permissions['Content Strategist'] = ['Overview', 'Clients', 'Content Calendar', 'Caption & Scheduling', 'Calendar', 'Story Calendar', 'Tasks', 'Performance', 'Responsibility', 'Alerts'];
   for (const r of roles) { permissions[r] ||= []; for (const [p, allowed] of Object.entries(dashboardRoles)) { if (allowed.includes(r) || r === 'Admin') permissions[r].push(p) } }
   const productionStatuses = ['Not Received', 'Pending', 'In Progress', 'Changes Required', 'Done'];
   const isDoneTask = task => ['Done','Published','Approved','Completed'].includes(task.status);
@@ -30,7 +30,7 @@
     return `${rounds.length} round${rounds.length === 1 ? '' : 's'} · last ${formatDuration(reworkTurnaround(latest))}`;
   };
   // Old V10 entries retain their existing status until changed by a team member.
-  let calendarViewMode = 'month', reportDate = '';
+  let calendarViewMode = 'month', contentCalendarView = 'table', contentImportMessage = '', storyImportMessage = '', captionImportMessage = '', reportDate = '';
   const canManageDesignerTask = task => !!me() && (isExecutive(me()) || me().role === 'Graphic Designer' && [task.designer,task.assignee].includes(logged) || canViewWorkItem(task));
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); const addDays = (d, n) => { let x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }; const uid = () => Math.random().toString(36).slice(2, 10); const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const seed = () => ({ employees: [{ id: 'admin', name: 'DIGIVIK Admin', email: 'admin@digivik.local', password: 'admin123', role: 'Admin', active: true }, { id: 'mgr', name: 'Agency Manager', email: 'manager@digivik.local', password: 'manager123', role: 'Social Media Manager', active: true }, { id: 'sales', name: 'Sales Manager', email: 'sales@digivik.local', password: 'sales123', role: 'Sales Manager', active: true }, { id: 'poc', name: 'Content POC', email: 'poc@digivik.local', password: 'poc123', role: 'POC', active: true }, { id: 'writer', name: 'Content Writer', email: 'writer@digivik.local', password: 'writer123', role: 'Content Writer', active: true }, { id: 'designer', name: 'Graphic Designer', email: 'design@digivik.local', password: 'design123', role: 'Graphic Designer', active: true }, { id: 'ads', name: 'Ads Manager', email: 'ads@digivik.local', password: 'ads123', role: 'Ads Manager', active: true }, { id: 'ceo', name: 'CEO Manager', email: 'ceo@digivik.local', password: 'ceo123', role: 'CEO Manager', active: true }, { id: 'adminmgr', name: 'Admin Manager', email: 'adminmanager@digivik.local', password: 'adminmanager123', role: 'Admin Manager', active: true }, { id: 'strategy', name: 'Content Strategist', email: 'strategy@digivik.local', password: 'strategy123', role: 'Content Strategist', active: true }], clients: [{ id: 'c1', name: 'Barrels The Craft House', manager: 'mgr', poc: 'poc', writer: 'writer', designer: 'designer', ads: 'ads', active: true }, { id: 'c2', name: 'BIM Mantra', manager: 'mgr', poc: 'poc', writer: 'writer', designer: 'designer', ads: 'ads', active: true }], leads: [{ id: 'l1', name: 'New Restaurant Enquiry', company: 'Sample Restaurant', owner: 'sales', status: 'Warm' }], entries: [{ id: 'e1', clientId: 'c1', kind: 'Feed', title: 'Craft beer carousel', postDate: addDays(today(), 4), deadline: addDays(today(), 2), poc: 'poc', writer: 'writer', assignee: 'designer', type: 'Carousel', priority: 'High', status: 'Planned', reference: '', copy: 'Feature seven craft beer brands', remarks: '' }, { id: 'e2', clientId: 'c2', kind: 'Story', title: 'Course admissions story', postDate: addDays(today(), 3), deadline: addDays(today(), 1), poc: 'poc', writer: 'writer', assignee: 'designer', type: 'Story', priority: 'Medium', status: 'Planned', reference: '', copy: '', remarks: '' }], tasks: [], workflow: ['Planned', 'To Do', 'In Progress', 'Internal Review', 'Client Approval', 'Revisions', 'Approved', 'Published'], audit: [] });
@@ -407,7 +407,7 @@
   function syncTask(e) {
     let task = state.tasks.find(task => task.entryId === e.id);
     if (!task) {
-      task = state.calendarPlannedTasks.find(task => task.entryId === e.id) || {id: uid()};
+      task = state.calendarPlannedTasks.find(task => task.entryId === e.id) || {id: uid(), createdAt: new Date().toISOString()};
       state.calendarPlannedTasks = state.calendarPlannedTasks.filter(item => item !== task);
       state.tasks.push(task);
     }
@@ -449,7 +449,7 @@
     };
     document.getElementById('loginForm').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), email = String(f.get('email') || '').trim().toLowerCase(), password = String(f.get('password') || ''); const u = state.employees.find(person => person.email.trim().toLowerCase() === email && person.password === password && loginReady(person)); if (!u) { document.getElementById('loginError').textContent = 'Incorrect email or password, disabled account, or password not configured'; document.getElementById('loginError').style.display = 'block'; return } logged = u.id; resetSalesView(); resetAdsView(); localStorage.setItem(SESSION, logged); page = u.role === 'Graphic Designer' ? 'Designer Workspace' : Object.entries(dashboardRoles).find(([, rr]) => rr.includes(u.role))?.[0] || 'Overview'; render() };
   }
-  function shell() { if (!me()) { logged = ''; localStorage.removeItem(SESSION); return login() } if (!can(page)) page = 'Overview'; const links = rights(); app.innerHTML = `<div class="layout"><aside class="sidebar"><div class="brand">DIGIVIK<span style="color:#8fb2ff">_WorkFlow</span></div>${links.map(p => `<button class="nav ${page === p ? 'active' : ''}" data-page="${esc(p)}">${esc(p)}${p === 'Alerts' ? ' (' + alertItems().length + ')' : ''}</button>`).join('')}</aside><main class="content"><header class="top"><h2>${esc(page)}</h2><div class="controls"><span class="muted">${esc(me().name)} · ${esc(me().role)}</span><button class="btn alt" id="logout">Log out</button></div></header><section class="page" id="body"></section></main></div>`; document.querySelectorAll('[data-page]').forEach(el => el.onclick = () => { if (el.dataset.page === 'Tasks') openTrackingSheet(selectedDay || undefined, clientFilter); else { page = el.dataset.page; render(); } }); document.getElementById('logout').onclick = () => { logged = ''; resetSalesView(); resetAdsView(); localStorage.removeItem(SESSION); login() }; let b = document.getElementById('body'); if (page === 'Overview') overview(b); else if (page === 'Leads') leads(b); else if (page === 'Clients') clients(b); else if (['Calendar', 'Story Calendar', 'Ads Calendar'].includes(page)) calendar(b); else if (page === 'Tasks') tasks(b); else if (page === 'Designer Workspace') designerWorkspace(b); else if (page === 'Performance') performance(b); else if (page === 'Responsibility') responsibility(b); else if (page === 'Alerts') alerts(b); else if (page === 'Employees') employees(b); else if (page === 'Workflow Settings') workflow(b); else if (dashboardPages.includes(page)) roleDashboard(b, page) }
+  function shell() { if (!me()) { logged = ''; localStorage.removeItem(SESSION); return login() } if (!can(page)) page = 'Overview'; const links = rights(); app.innerHTML = `<div class="layout"><aside class="sidebar"><div class="brand">DIGIVIK<span style="color:#8fb2ff">_WorkFlow</span></div>${links.map(p => `<button class="nav ${page === p ? 'active' : ''}" data-page="${esc(p)}">${esc(p)}${p === 'Alerts' ? ' (' + alertItems().length + ')' : ''}</button>`).join('')}</aside><main class="content"><header class="top"><h2>${esc(page)}</h2><div class="controls"><span class="muted">${esc(me().name)} · ${esc(me().role)}</span><button class="btn alt" id="logout">Log out</button></div></header><section class="page" id="body"></section></main></div>`; document.querySelectorAll('[data-page]').forEach(el => el.onclick = () => { if (el.dataset.page === 'Tasks') openTrackingSheet(selectedDay || undefined, clientFilter); else { page = el.dataset.page; render(); } }); document.getElementById('logout').onclick = () => { logged = ''; resetSalesView(); resetAdsView(); localStorage.removeItem(SESSION); login() }; let b = document.getElementById('body'); if (page === 'Overview') overview(b); else if (page === 'Leads') leads(b); else if (page === 'Clients') clients(b); else if (page === 'Content Calendar') contentCalendar(b); else if (['Calendar', 'Story Calendar', 'Ads Calendar'].includes(page)) calendar(b); else if (page === 'Tasks') tasks(b); else if (page === 'Designer Workspace') designerWorkspace(b); else if (page === 'Performance') performance(b); else if (page === 'Responsibility') responsibility(b); else if (page === 'Alerts') alerts(b); else if (page === 'Employees') employees(b); else if (page === 'Workflow Settings') workflow(b); else if (dashboardPages.includes(page)) roleDashboard(b, page) }
   function overview(b) { let a = alertItems(); b.innerHTML = `<p class="muted">One workflow from lead conversion → client onboarding → content planning → task assignment → review → publication.</p><div class="stats"><div class="card">Clients<b>${state.clients.length}</b></div><div class="card">Active tasks<b>${activeTasks().length}</b></div><div class="card">Overdue tasks<b>${activeTasks().filter(isOverdue).length}</b></div><div class="card">My alerts<b>${a.length}</b></div></div><div class="panel"><h3>Current alerts</h3>${a.slice(0, 10).map(x => `<div class="notice"><b>${esc(x.kind)} · ${esc(x.client)}</b><br>${esc(x.detail)}<br><small>Responsible: ${esc(x.who)}</small></div>`).join('') || 'No active alerts'}</div><div class="panel"><h3>Work ownership</h3><p class="intro">Admin sees every module. Employees see only their permitted panels. BIM Mantra imports are added to the Tracking Sheet by editing date; saving other calendar entries creates or updates their linked task.</p></div>` }
   let staffRoleFilter = 'all';
   function assignedPeople(item, role = 'all') {
@@ -569,6 +569,13 @@
     log('Rescheduled calendar entry', entry.title + ' · ' + field + ': ' + value);
     save(); render();
   }
+  function modernTaskRow(task) {
+    const code = task.taskCode || ('T-' + String(task.id || '').replace(/[^a-z0-9]/gi,'').slice(-4).toUpperCase());
+    const assigned = task.assignedDate || task.createdAt?.slice(0,10) || task.deadline || task.postDate || '';
+    const latestRework = reworkRounds(task).at(-1);
+    const check = (field,label) => `<label class="sheet-check" title="${label}"><input type="checkbox" data-task-check="${esc(task.id)}" data-check-field="${field}" ${task[field] ? 'checked' : ''}><span></span></label>`;
+    return `<tr data-tracking-task="${esc(task.id)}"><td class="task-id-cell"><button class="linkbtn" ${task.plannedEntry ? `data-entry="${esc(task.id)}"` : `data-task="${esc(task.id)}"`}>${esc(code)}</button></td><td>${esc(assigned ? dateLabel(assigned) : '—')}</td><td>${esc(client(task.clientId))}</td><td>${esc(task.type || task.kind || 'Manual')}</td><td>${esc(employee(task.poc))}</td><td>${esc(employee(task.writer))}</td><td class="tracking-task-title"><b>${esc(task.title)}</b>${carriedTask(task) ? '<br><span class="chip warn">Carried forward · incomplete</span>' : ''}${isOverdue(task) ? '<br><span class="chip red">Overdue</span>' : ''}</td><td>${esc(employee(task.designer || task.assignee))}</td><td>${task.reference ? `<a href="${esc(task.reference)}" target="_blank" rel="noopener">Open data</a>` : '—'}</td><td><span class="priority-cell priority-${esc(String(task.priority || 'Medium').toLowerCase().replace(/\W/g,''))}">${esc(task.priority || 'Medium')}</span></td><td><input class="tracking-date-input" type="date" aria-label="Final deadline for ${esc(task.title)}" data-task-date="${esc(task.id)}" data-date-field="deadline" value="${esc(task.deadline || '')}"></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="editorRemarks" value="${esc(task.editorRemarks || task.remarks || '')}" aria-label="Editor remarks">${latestRework?.reason ? `<div class="rework-detail"><strong>${activeRework(task) ? 'Current instructions' : 'Latest instructions'}:</strong> ${esc(latestRework.reason)}<br><small>Requested by ${esc(employee(latestRework.requestedBy))}</small></div>` : ''}${canRequestRework(task) && !activeRework(task) ? `<button class="linkbtn" data-request-rework="${esc(task.id)}">+ Rework</button>` : ''}</td><td class="sheet-check-cell">${check('changeC1','Change C1')}</td><td class="sheet-check-cell">${check('changeC2','Change C2')}</td><td class="sheet-check-cell">${check('changeC3','Change C3')}</td><td class="sheet-check-cell">${check('reviewFirstDraft','First draft review')}</td><td class="sheet-check-cell">${check('reviewInternal','Internal review')}</td><td class="sheet-check-cell">${check('reviewClient','Client approval')}</td><td class="sheet-check-cell">${check('reviewFinal','Final approval')}</td><td><span class="chip ${isOverdue(task) ? 'red' : ''}">${esc(task.status || 'To Do')}</span></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="delayReason" value="${esc(task.delayReason || '')}" aria-label="Delay reason"></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="sheetNotes" value="${esc(task.sheetNotes || '')}" aria-label="Task notes"></td><td>${task.createdAt ? esc(new Date(task.createdAt).toLocaleString('en-IN')) : '—'}</td></tr>`;
+  }
   function tasks(b) {
     if (me()?.role === 'Ads Manager') { adsDashboard(b); return; }
     const rows = trackingRows(), groups = new Map();
@@ -581,7 +588,7 @@
     const people = (taskRoleFilter === 'all' ? state.employees.filter(person => person.active) : roleUsers(taskRoleFilter))
       .filter(person => !allowed || allowed.has(person.id));
     const kindOptions = [{value: 'all', label: 'All calendars + manual'}, {value: 'Feed', label: 'Feed calendar'}, {value: 'Story', label: 'Story calendar'}, {value: 'Ads', label: 'Ads calendar'}, {value: 'Standalone', label: 'Manual / pending tasks'}];
-    const taskRow = task => {
+    const taskRow = modernTaskRow; const legacyTaskRow = task => {
       const latestRework = reworkRounds(task).at(-1);
       return `<tr data-tracking-task="${esc(task.id)}">
       <td><input class="tracking-date-input" type="date" title="Changes the production deadline only; does not schedule a calendar post" aria-label="Production date for ${esc(task.title)}" data-task-date="${esc(task.id)}" data-date-field="deadline" value="${esc(task.deadline || '')}"></td>
@@ -614,8 +621,8 @@
       <label class="tracking-checkbox"><input id="includeIncomplete" type="checkbox" ${taskIncludeIncomplete ? 'checked' : ''} ${taskDateFilter ? '' : 'disabled'}>Include earlier incomplete and undated tasks for the selected date</label>
       <p class="muted" aria-live="polite">${rows.length} task(s) · ${taskDateFilter ? esc(dateLabel(taskDateFilter)) : taskMonthFilter ? esc(taskMonthFilter) : 'All dates'}${taskDateFilter && taskIncludeIncomplete ? ' + earlier incomplete work' : ''} · ${taskDateBasis === 'postDate' ? 'Grouped by posting date' : 'Grouped by production date; posting date used when no deadline is set'}</p>
       <div class="stats"><div class="card">Visible tasks<b>${rows.length}</b></div><div class="card">Incomplete<b>${rows.filter(isIncompleteTask).length}</b></div><div class="card">Carried forward<b>${rows.filter(carriedTask).length}</b></div><div class="card">Calendar linked<b>${rows.filter(task => task.entryId || task.plannedEntry).length}</b></div></div>
-      <div class="panel tablewrap"><table class="table tracking-table"><thead><tr>${['Production date', 'Posting date', 'Client', 'Calendar', 'Task / type', 'POC', 'Content', 'Designer', 'Editor / Ads owner', 'Status', 'Rework', 'Action'].map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>
-      ${Array.from(groups, ([date, items]) => `<tr class="tracking-date-heading"><td colspan="12"><div class="toolbar"><strong>${items.some(carriedTask) ? 'Earlier incomplete · ' : date === today() ? 'Today · ' : ''}${esc(dateLabel(date))} · ${items.length} task(s)</strong><button class="linkbtn" data-add-task-date="${esc(date)}">${date ? '+ Add on this date' : '+ Add pending task'}</button></div></td></tr>${items.map(taskRow).join('')}`).join('') || '<tr><td colspan="12">No tasks match these filters. Choose All dates or Show all work, or add a task on the selected date.</td></tr>'}
+      <div class="panel tablewrap task-sheet-panel"><table class="table tracking-table task-sheet-template"><thead><tr>${['Task ID', 'Date Assigned', 'Client', 'Type', 'POC', 'Content Lead', 'Tasks', 'Editor', 'Data in', 'Priority', 'Final Deadline', 'Remarks by Editors / Rework', 'C1', 'C2', 'C3', 'First Draft', 'Internal', 'Client', 'Final Approval', 'Task Status', 'Delay Reason', 'Notes', 'Task Added On (auto)'].map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>
+      ${Array.from(groups, ([date, items]) => `<tr class="tracking-date-heading"><td colspan="23"><div class="toolbar"><strong>${items.some(carriedTask) ? 'Earlier incomplete · ' : date === today() ? 'Today · ' : ''}${esc(dateLabel(date))} · ${items.length} task(s)</strong><button class="linkbtn" data-add-task-date="${esc(date)}">${date ? '+ Add on this date' : '+ Add pending task'}</button></div></td></tr>${items.map(taskRow).join('')}`).join('') || '<tr><td colspan="23">No tasks match these filters. Choose All dates or Show all work, or add a task on the selected date.</td></tr>'}
       </tbody></table></div>`;
     const bindSelect = (id, value, change) => {
       const field = document.getElementById(id); field.value = value;
@@ -653,6 +660,9 @@
     b.querySelectorAll('[data-task-date]').forEach(field => { field.onchange = () => rows.some(task => task.plannedEntry && task.id === field.dataset.taskDate)
       ? updatePlannedEntryDate(field.dataset.taskDate, field.dataset.dateField, field.value)
       : updateTaskDate(field.dataset.taskDate, field.dataset.dateField, field.value); });
+    const sheetRecord = id => state.tasks.find(item => item.id === id) || state.entries.find(item => item.id === id);
+    b.querySelectorAll('[data-task-check]').forEach(field => field.onchange = () => { const record=sheetRecord(field.dataset.taskCheck); if(!record)return; record[field.dataset.checkField]=field.checked; const linked=record.entryId&&state.entries.find(item=>item.id===record.entryId); if(linked)linked[field.dataset.checkField]=field.checked; save(); });
+    b.querySelectorAll('[data-task-text]').forEach(field => field.onchange = () => { const record=sheetRecord(field.dataset.taskText); if(!record)return; record[field.dataset.textField]=field.value; const linked=record.entryId&&state.entries.find(item=>item.id===record.entryId); if(linked)linked[field.dataset.textField]=field.value; save(); });
     document.getElementById('exportTasks').onclick = () => exportCsv(rows);
   }
   function exportCsv(rows) { const columns = ['deadline', 'postDate', 'clientId', 'kind', 'type', 'poc', 'title', 'writer', 'designer', 'assignee', 'reference', 'copy', 'priority', 'remarks', 'status', 'reworkCount', 'reworkTime', 'entryId']; const csv = [columns.join(','), ...rows.map(t => columns.map(c => { let v = c === 'clientId' ? client(t[c]) : ['poc', 'writer', 'designer', 'assignee'].includes(c) ? employee(t[c]) : c === 'reworkCount' ? reworkRounds(t).length : c === 'reworkTime' ? reworkSummary(t) : t[c] || ''; return '"' + String(v).replace(/"/g, '""') + '"' }).join(','))].join('\r\n'); let url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); let a = document.createElement('a'); a.href = url; a.download = 'DIGIVIK_Track_Sheet.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
@@ -781,6 +791,7 @@
     showModal(value.kind === 'Ads' ? entry ? 'Edit ad campaign' : 'Add ad campaign' : entry ? 'Edit / Reschedule Calendar Entry' : 'Add Calendar Entry', fields(value, value.kind === 'Ads' ? 'ads' : true), form => {
       if (!form.clientId) { alert('Select a client'); return; }
       if (!form.postDate) { alert('Choose a posting date for this calendar item'); return; }
+      if (form.kind === 'Story') form.deadline = addDays(form.postDate, -8);
       if (me()?.role === 'Ads Manager' && (form.kind !== 'Ads' || (entry && !canEditAd(entry)))) { alert('Your login can update only your Ads Calendar campaigns'); return; }
       const adError = prepareAdCampaign(form, entry);
       if (adError) { alert(adError); return; }
@@ -823,6 +834,7 @@
     showModal(task ? 'Edit Tracking Task' : 'Add Task / Calendar Item', fields(value, task ? task.entryId ? 'tracking-linked' : false : 'tracking'), form => {
       if (!form.clientId) { alert('Select a client'); return; }
       if (form.kind !== 'Standalone' && !form.postDate) { alert('Choose a posting date for this calendar item'); return; }
+      if (form.kind === 'Story') form.deadline = addDays(form.postDate, -8);
       const adError = prepareAdCampaign(form, task);
       if (adError) { alert(adError); return; }
       if (ownerRole(form) === 'Graphic Designer') form.assignee = form.designer;
@@ -833,10 +845,10 @@
         if (entry) Object.assign(entry, form);
         savedTask = task;
       } else if (form.kind !== 'Standalone') {
-        const entry = {id: uid(), ...form}; state.entries.push(entry); syncTask(entry);
+        const entry = {id: uid(), createdAt: new Date().toISOString(), ...form}; state.entries.push(entry); syncTask(entry);
         savedTask = state.tasks.find(task => task.entryId === entry.id);
       } else {
-        savedTask = {id: uid(), ...form}; state.tasks.push(savedTask);
+        savedTask = {id: uid(), createdAt: new Date().toISOString(), ...form}; state.tasks.push(savedTask);
       }
       const referenceFile = modal?.querySelector('[name=referenceUpload]')?.files?.[0]; if (referenceFile) storeCreative('ref:'+savedTask.id,referenceFile).catch(err=>alert('Reference image was not saved: '+err.message));
       if (creation.pending) { taskKindFilter = 'all'; taskStatusFilter = 'Pending'; }
@@ -1385,6 +1397,169 @@
     b.innerHTML+=`<div class="panel tablewrap"><h3>Rework time analysis</h3><p class="muted">Turnaround runs from the POC request until the designer marks the task Done. Work time runs from In Progress until Done.</p><table class="table rework-analysis-table"><tr><th>Task</th><th>Designer</th><th>Round</th><th>Requested</th><th>Started</th><th>Completed</th><th>Work time</th><th>Total turnaround</th></tr>${reworkRows.map(({task,round,index})=>`<tr><td>${esc(client(task.clientId))}<br><strong>${esc(task.title)}</strong></td><td>${esc(employee(task.designer||task.assignee))}</td><td>${index+1}</td><td>${esc(new Date(round.requestedAt).toLocaleString('en-IN'))}</td><td>${round.startedAt?esc(new Date(round.startedAt).toLocaleString('en-IN')):'Waiting'}</td><td>${round.completedAt?esc(new Date(round.completedAt).toLocaleString('en-IN')):'Active'}</td><td>${round.completedAt?esc(formatDuration(reworkWorkTime(round))):round.startedAt?esc(formatDuration(elapsedMs(round.startedAt))):'—'}</td><td>${esc(formatDuration(round.completedAt?reworkTurnaround(round):elapsedMs(round.requestedAt)))}</td></tr>`).join('')||'<tr><td colspan="8">No rework requested in this period.</td></tr>'}</table></div>`;
     b.querySelector('#performanceMonth').onchange=e=>{reportDate=e.target.value;render()}; b.querySelector('#performanceDay').onchange=e=>{reportDate=e.target.value||today().slice(0,7);render()};
   }
+  const contentColumns = [
+    ['contentId','Content ID'], ['serialNumber','Serial Number'], ['postDate','Posting Date'], ['type','Post Type'],
+    ['objective','Objective'], ['title','Content Concept'], ['content','Content'], ['copy','Copy'], ['reference','Reference Link'],
+    ['gridData','Grid Data'], ['deadline','Production Date'], ['assetReference','Data / Asset Reference'],
+    ['explanation','Explanation'], ['editorName','Editor'], ['remarks','Notes'], ['approval','Approval'], ['others','Others']
+  ];
+  const normalizedHeader = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const contentAliases = {
+    contentId:['contentid','id'], serialNumber:['serialnumber','serialno','srno','srnumber'], postDate:['postingdate','postdate','date'],
+    type:['posttype','type','format'], objective:['objective'], title:['contentconcept','concept','title'], content:['content','creativebrief'],
+    copy:['copy','caption'], reference:['referencelink','reference','referencelinks'], gridData:['griddata'],
+    deadline:['productiondate','deadline','editingdate','duedate'], assetReference:['dataassetreference','assetreference','datalink','assetslink'],
+    explanation:['explanation'], editorName:['editor','owner'], remarks:['notes','remarks'], approval:['approval','status'], others:['others'], client:['client','clientname']
+  };
+  function parseDelimited(text) {
+    const rows = []; let row = [], cell = '', quoted = false;
+    for (let i = 0; i <= text.length; i++) { const ch = text[i] || '\n';
+      if (quoted && ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (!quoted && (ch === ',' || ch === '\n' || ch === '\r')) { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell.trim()); cell = ''; if (ch !== ',') { if (row.some(Boolean)) rows.push(row); row = []; } }
+      else cell += ch;
+    } return rows;
+  }
+  function xmlText(xml) { return new DOMParser().parseFromString(xml, 'application/xml'); }
+  async function unzipXlsx(buffer) {
+    const bytes = new Uint8Array(buffer), view = new DataView(buffer); let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('This is not a valid .xlsx file.');
+    const count = view.getUint16(eocd + 10, true), decoder = new TextDecoder(), files = {}; let offset = view.getUint32(eocd + 16, true);
+    for (let i = 0; i < count; i++) {
+      if (view.getUint32(offset, true) !== 0x02014b50) break;
+      const method = view.getUint16(offset + 10, true), size = view.getUint32(offset + 20, true), nameLen = view.getUint16(offset + 28, true), extraLen = view.getUint16(offset + 30, true), commentLen = view.getUint16(offset + 32, true), local = view.getUint32(offset + 42, true);
+      const name = decoder.decode(bytes.slice(offset + 46, offset + 46 + nameLen)); const localName = view.getUint16(local + 26, true), localExtra = view.getUint16(local + 28, true), start = local + 30 + localName + localExtra; let data = bytes.slice(start, start + size);
+      if (method === 8) { const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); data = new Uint8Array(await new Response(stream).arrayBuffer()); }
+      if (method === 0 || method === 8) files[name] = decoder.decode(data);
+      offset += 46 + nameLen + extraLen + commentLen;
+    } return files;
+  }
+  function xlsxCellValue(cell, shared, styles) {
+    const type = cell.getAttribute('t'), style = Number(cell.getAttribute('s') || 0), raw = cell.querySelector('v')?.textContent ?? '', inline = cell.querySelector('is t')?.textContent ?? '';
+    if (type === 's') return shared[Number(raw)] || ''; if (type === 'inlineStr') return inline; if (type === 'b') return raw === '1' ? 'Yes' : 'No';
+    if (raw && styles.dateStyles.has(style) && Number.isFinite(Number(raw))) { const d = new Date(Date.UTC(1899, 11, 30) + Number(raw) * 86400000); return d.toISOString().slice(0, 10); }
+    return raw;
+  }
+  async function parseXlsx(file) {
+    const files = await unzipXlsx(await file.arrayBuffer()), sharedDoc = files['xl/sharedStrings.xml'] ? xmlText(files['xl/sharedStrings.xml']) : null;
+    const shared = sharedDoc ? [...sharedDoc.querySelectorAll('si')].map(si => [...si.querySelectorAll('t')].map(t => t.textContent).join('')) : [];
+    const dateStyles = new Set(), styleDoc = files['xl/styles.xml'] ? xmlText(files['xl/styles.xml']) : null;
+    if (styleDoc) [...styleDoc.querySelectorAll('cellXfs xf')].forEach((xf, i) => { const id = Number(xf.getAttribute('numFmtId')); if ([14,15,16,17,22,27,30,36,45,46,47,50,57].includes(id) || id >= 164) dateStyles.add(i); });
+    const sheetName = Object.keys(files).filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name)).sort()[0]; if (!sheetName) throw new Error('No worksheet was found.');
+    const doc = xmlText(files[sheetName]), rows = [];
+    for (const row of doc.querySelectorAll('sheetData row')) { const values = []; for (const cell of row.querySelectorAll('c')) { const ref = cell.getAttribute('r') || 'A1'; let col = 0; for (const ch of ref.match(/[A-Z]+/i)[0].toUpperCase()) col = col * 26 + ch.charCodeAt(0) - 64; values[col - 1] = xlsxCellValue(cell, shared, {dateStyles}); } rows.push(values.map(v => v ?? '')); }
+    return rows;
+  }
+  const storyAliases = {
+    storyId:['storyid','id'], storyNumber:['storynumber','storyno','number'], postDate:['postingdate','postdate','date'],
+    title:['storytitle','title'], type:['storytype','type'], content:['content','creativebrief'], copy:['copy','caption'],
+    reference:['referencelink','reference'], driveLink:['drivelink','driveurl','assetlink'], postingTime:['postingtime','posttime','time'],
+    approval:['approvalstatus','approval'], postingStatus:['postingstatus','status'], remarks:['notes','remarks'], client:['client','clientname']
+  };
+  function importStoryRows(rows, fallbackClientId) {
+    const headerIndex = rows.findIndex(row => row.some(value => ['storyid','storytitle','postingdate'].includes(normalizedHeader(value))));
+    if (headerIndex < 0) throw new Error('Could not find the Story ID, Posting Date, or Story Title header row.');
+    const headers = rows[headerIndex].map(normalizedHeader), index = {};
+    for (const [field, aliases] of Object.entries(storyAliases)) index[field] = headers.findIndex(header => aliases.includes(header));
+    let imported = 0, skipped = 0, firstDate = '';
+    for (const row of rows.slice(headerIndex + 1)) {
+      const get = field => index[field] >= 0 ? String(row[index[field]] ?? '').trim() : '';
+      const postDate = normalizeImportDate(get('postDate')); if (!postDate) { if (row.some(Boolean)) skipped++; continue; }
+      const clientName = get('client'); let account = clientName && state.clients.find(c => c.name.trim().toLowerCase() === clientName.toLowerCase());
+      if (!account && clientName) { account = {id:uid(), name:clientName, active:true, manager:'', poc:'', writer:'', designer:'', editor:'', ads:''}; state.clients.push(account); }
+      const clientId = account?.id || fallbackClientId; if (!clientId) { skipped++; continue; }
+      const c = state.clients.find(item => item.id === clientId), storyId = get('storyId') || `ST-${String(state.entries.filter(e => e.storyImport).length + imported + 1).padStart(3,'0')}`;
+      const existing = state.entries.find(e => e.kind === 'Story' && e.clientId === clientId && e.storyId === storyId);
+      const approval = get('approval'), postingStatus = get('postingStatus');
+      const entry = {clientId, kind:'Story', storyImport:true, storyId, storyNumber:get('storyNumber'), postDate, deadline:addDays(postDate, -8), title:get('title') || get('content') || storyId, type:get('type') || 'Story', content:get('content'), copy:get('copy'), reference:get('reference'), driveLink:get('driveLink'), postingTime:get('postingTime'), approvalStatus:approval, postingStatus, remarks:get('remarks'), status:postingStatus || approval || 'Planned', priority:'Medium', poc:c?.poc || '', writer:c?.writer || '', designer:c?.designer || '', assignee:c?.designer || ''};
+      if (existing) Object.assign(existing, entry); else state.entries.push({id:uid(), ...entry}); imported++; if (!firstDate) firstDate = postDate;
+    }
+    save(); return {imported, skipped, firstDate};
+  }
+  function storyImportPanel() {
+    return `<section class="panel story-import-panel" data-story-import-panel><div class="toolbar"><div><h3>Import Story Calendar</h3><p class="muted">Upload the writer's .xlsx or .csv sheet. Story IDs are used to update matching rows without duplicates.</p></div></div>${storyImportMessage ? `<div class="notice" role="status">${esc(storyImportMessage)}</div>` : ''}<div class="story-import-controls"><label>Client<select id="storyImportClient"><option value="">Choose client</option>${clientOpts(clientFilter === 'all' ? '' : clientFilter)}</select></label><label>Story Excel / CSV<input id="storyImportFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><button class="btn" id="storyImportButton">Import story sheet</button></div></section>`;
+  }
+  function storySheetTable() {
+    const rows = filtered(state.entries.filter(e => e.kind === 'Story' && e.postDate?.startsWith(month)), {role:'all', person:'all'})
+      .sort((a,b) => a.postDate.localeCompare(b.postDate) || String(a.storyNumber || '').localeCompare(String(b.storyNumber || ''), undefined, {numeric:true}));
+    const link = (value, label='Open link') => /^https?:/i.test(value || '') ? `<a href="${esc(value)}" target="_blank" rel="noopener">${label}</a>` : esc(value || '—');
+    return `<section class="panel story-sheet-panel" data-story-sheet><div class="toolbar"><div><h3>Story Calendar Sheet</h3><p class="muted">${rows.length} story row(s). Editing Date is automatically 8 days before Posting Date.</p></div><div class="controls"><label>Client<select id="storySheetClient"><option value="all">All clients</option>${clientOpts(clientFilter)}</select></label><label>Month<input id="storySheetMonth" type="month" value="${esc(month)}"></label></div></div><div class="tablewrap story-sheet-wrap"><table class="table story-sheet"><thead><tr>${['Story ID','Row Link','Editing Date','Posting Date','Story Number','Story Title','Story Type','Content','Copy','Reference Link','Drive Link','Posting Time','Approval Status','Posting Status','Notes','Action'].map(name => `<th>${name}</th>`).join('')}</tr></thead><tbody>${rows.map((e,index) => `<tr><td>${esc(e.storyId || `ST-${String(index + 1).padStart(3,'0')}`)}</td><td><button class="linkbtn" data-story-row="${esc(e.id)}">Open row ${index + 1}</button></td><td><b>${esc(addDays(e.postDate, -8))}</b></td><td>${esc(e.postDate)}</td><td>${esc(e.storyNumber || '—')}</td><td><b>${esc(e.title)}</b></td><td>${esc(e.type || 'Story')}</td><td>${esc(e.content || '—')}</td><td>${esc(e.copy || '—')}</td><td>${link(e.reference)}</td><td>${link(e.driveLink, 'Open Drive')}</td><td>${esc(e.postingTime || '—')}</td><td><span class="chip ${String(e.approvalStatus).toLowerCase() === 'approved' ? 'green' : 'warn'}">${esc(e.approvalStatus || 'Pending')}</span></td><td><span class="chip">${esc(e.postingStatus || e.status || 'Not Started')}</span></td><td>${esc(e.remarks || '—')}</td><td><button class="linkbtn" data-story-row="${esc(e.id)}">Edit</button></td></tr>`).join('') || '<tr><td colspan="16">No stories found for this client and month. Import a sheet to begin.</td></tr>'}</tbody></table></div></section>`;
+  }
+  function mountStoryImport(b) {
+    if (!b || b.querySelector('[data-story-import-panel]')) return;
+    b.innerHTML = storyImportPanel() + storySheetTable();
+    b.querySelectorAll('[data-story-row]').forEach(button => button.onclick = () => editEntry(button.dataset.storyRow));
+    b.querySelector('#storySheetClient').onchange = event => { clientFilter = event.target.value; render(); };
+    b.querySelector('#storySheetMonth').onchange = event => { month = event.target.value; render(); };
+    b.querySelector('#storyImportButton').onclick = async () => {
+      const file = b.querySelector('#storyImportFile').files[0], fallback = b.querySelector('#storyImportClient').value;
+      if (!file) return alert('Choose a Story Calendar Excel or CSV file.');
+      try { const rows = file.name.toLowerCase().endsWith('.csv') ? parseDelimited(await file.text()) : await parseXlsx(file); const result = importStoryRows(rows, fallback); if (result.firstDate) month = result.firstDate.slice(0,7); storyImportMessage = `Imported ${result.imported} story row(s) from ${file.name}${result.skipped ? `; skipped ${result.skipped} row(s) without a valid date or client` : ''}.`; render(); }
+      catch (error) { storyImportMessage = 'Story import failed: ' + error.message; render(); }
+    };
+  }
+  const captionAliases = {
+    contentId:['contentid','id'], title:['contenttitle','title','contentconcept'], type:['contenttype','posttype','type'], caption:['caption','copy'],
+    seoKeywords:['seokeywords','seo'], hashtags:['hashtags','hashtag'], cta:['cta','calltoaction'], scheduledDate:['scheduleddate','postingdate','postdate'],
+    scheduledTime:['scheduledtime','postingtime','time'], publishingLink:['publishinglink','schedulelink'], livePostLink:['livepostlink','postlink'],
+    publishingStatus:['publishingstatus','postingstatus','status'], notes:['notes','remarks'], plannedDate:['planneddateauto','planneddate'],
+    sourceRecord:['sourcerecord','source'], client:['client','clientname']
+  };
+  function importCaptionRows(rows, fallbackClientId) {
+    state.captionSchedules = Array.isArray(state.captionSchedules) ? state.captionSchedules : [];
+    const headerIndex = rows.findIndex(row => row.some(value => ['contentid','caption','scheduleddate'].includes(normalizedHeader(value))));
+    if (headerIndex < 0) throw new Error('Could not find the Content ID, Caption, or Scheduled Date header row.');
+    const headers = rows[headerIndex].map(normalizedHeader), index = {}; for (const [field, aliases] of Object.entries(captionAliases)) index[field] = headers.findIndex(header => aliases.includes(header));
+    let imported = 0, skipped = 0, firstDate = '';
+    for (const row of rows.slice(headerIndex + 1)) {
+      const get = field => index[field] >= 0 ? String(row[index[field]] ?? '').trim() : '';
+      const contentId = get('contentId'), scheduledDate = normalizeImportDate(get('scheduledDate')), plannedDate = normalizeImportDate(get('plannedDate'));
+      if (!contentId && !scheduledDate && !get('title')) { if (row.some(Boolean)) skipped++; continue; }
+      const clientName = get('client'); let account = clientName && state.clients.find(c => c.name.trim().toLowerCase() === clientName.toLowerCase());
+      if (!account && clientName) { account = {id:uid(), name:clientName, active:true, manager:'', poc:'', writer:'', designer:'', editor:'', ads:''}; state.clients.push(account); }
+      const clientId = account?.id || fallbackClientId; if (!clientId) { skipped++; continue; }
+      const key = [clientId, contentId, scheduledDate, get('scheduledTime')].join('|'); let record = state.captionSchedules.find(item => item.scheduleKey === key);
+      const data = {scheduleKey:key, clientId, contentId, title:get('title') || contentId || 'Untitled content', type:get('type') || 'Static', caption:get('caption'), seoKeywords:get('seoKeywords'), hashtags:get('hashtags'), cta:get('cta'), scheduledDate, scheduledTime:get('scheduledTime'), publishingLink:get('publishingLink'), livePostLink:get('livePostLink'), publishingStatus:get('publishingStatus') || 'Not Started', notes:get('notes'), plannedDate, sourceRecord:get('sourceRecord')};
+      if (record) Object.assign(record, data); else { record = {id:uid(), ...data}; state.captionSchedules.push(record); }
+      const entry = state.entries.find(item => item.clientId === clientId && item.contentId === contentId);
+      if (entry) { Object.assign(entry, {copy:data.caption, seoKeywords:data.seoKeywords, hashtags:data.hashtags, cta:data.cta, publishingLink:data.publishingLink, livePostLink:data.livePostLink, publishingStatus:data.publishingStatus, scheduledTime:data.scheduledTime}); if (scheduledDate) entry.postDate = scheduledDate; if (data.publishingStatus) entry.status = data.publishingStatus; const task = state.tasks.find(item => item.entryId === entry.id); if (task) Object.assign(task, {copy:entry.copy, postDate:entry.postDate, status:entry.status}); }
+      imported++; if (!firstDate) firstDate = scheduledDate || plannedDate;
+    }
+    save(); return {imported, skipped, firstDate};
+  }
+  function captionScheduling(b) {
+    state.captionSchedules = Array.isArray(state.captionSchedules) ? state.captionSchedules : [];
+    const rows = state.captionSchedules.filter(item => canViewWorkItem(item) && (clientFilter === 'all' || item.clientId === clientFilter) && ((item.scheduledDate || item.plannedDate || '').startsWith(month)))
+      .sort((a,c) => (a.scheduledDate || a.plannedDate || '9999').localeCompare(c.scheduledDate || c.plannedDate || '9999'));
+    const link = (value,label) => /^https?:/i.test(value || '') ? `<a href="${esc(value)}" target="_blank" rel="noopener">${label}</a>` : esc(value || '—');
+    b.innerHTML = `<section class="panel caption-import-panel"><div><h3>Import Caption & Scheduling Sheet</h3><p class="muted">Upload .xlsx or .csv. Matching Content IDs update the Content Calendar and linked tracker.</p></div>${captionImportMessage ? `<div class="notice" role="status">${esc(captionImportMessage)}</div>` : ''}<div class="caption-import-controls"><label>Client<select id="captionImportClient"><option value="">Choose client</option>${clientOpts(clientFilter === 'all' ? '' : clientFilter)}</select></label><label>Excel / CSV<input id="captionImportFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><button class="btn" id="captionImportButton">Import scheduling sheet</button></div></section><section class="panel caption-sheet-panel"><div class="toolbar"><div><h3>Caption & Scheduling</h3><p class="muted">${rows.length} scheduling row(s) for the selected client and month.</p></div><div class="controls"><label>Client<select id="captionClient"><option value="all">All clients</option>${clientOpts(clientFilter)}</select></label><label>Month<input id="captionMonth" type="month" value="${esc(month)}"></label></div></div><div class="tablewrap caption-sheet-wrap"><table class="table caption-sheet"><thead><tr>${['Content ID','Content Title','Content Type','Caption','SEO Keywords','Hashtags','CTA','Scheduled Date','Scheduled Time','Publishing Link','Live Post Link','Publishing Status','Notes','Planned Date (auto)','Row Link','Source Record'].map(name => `<th>${name}</th>`).join('')}</tr></thead><tbody>${rows.map((item,index) => `<tr><td><b>${esc(item.contentId || '—')}</b></td><td>${esc(item.title)}</td><td>${esc(item.type)}</td><td>${esc(item.caption || '—')}</td><td>${esc(item.seoKeywords || '—')}</td><td>${esc(item.hashtags || '—')}</td><td>${esc(item.cta || '—')}</td><td>${esc(item.scheduledDate || '—')}</td><td>${esc(item.scheduledTime || '—')}</td><td>${link(item.publishingLink,'Open publishing')}</td><td>${link(item.livePostLink,'Open live post')}</td><td><span class="chip">${esc(item.publishingStatus)}</span></td><td>${esc(item.notes || '—')}</td><td>${esc(item.plannedDate || '—')}</td><td>${item.contentId ? `<button class="linkbtn" data-caption-content="${esc(item.contentId)}" data-caption-client="${esc(item.clientId)}">Open row ${index + 1}</button>` : '—'}</td><td>${link(item.sourceRecord,'Open source')}</td></tr>`).join('') || '<tr><td colspan="16">No caption or scheduling rows found. Import a sheet to begin.</td></tr>'}</tbody></table></div></section>`;
+    b.querySelector('#captionClient').onchange = event => {clientFilter=event.target.value;render()}; b.querySelector('#captionMonth').onchange = event => {month=event.target.value;render()};
+    b.querySelectorAll('[data-caption-content]').forEach(button => button.onclick=()=>{const entry=state.entries.find(item=>item.clientId===button.dataset.captionClient&&item.contentId===button.dataset.captionContent); if(entry) editEntry(entry.id); else alert('The matching Content Calendar row was not found.');});
+    b.querySelector('#captionImportButton').onclick = async () => { const file=b.querySelector('#captionImportFile').files[0], fallback=b.querySelector('#captionImportClient').value; if(!file) return alert('Choose a Caption & Scheduling Excel or CSV file.'); try {const data=file.name.toLowerCase().endsWith('.csv')?parseDelimited(await file.text()):await parseXlsx(file);const result=importCaptionRows(data,fallback);if(result.firstDate)month=result.firstDate.slice(0,7);captionImportMessage=`Imported ${result.imported} scheduling row(s) from ${file.name}${result.skipped?`; skipped ${result.skipped} row(s) without a client`:''}.`;render();}catch(error){captionImportMessage='Import failed: '+error.message;render();} };
+  }
+  const normalizeImportDate = value => { const raw = String(value || '').trim(); if (!raw) return ''; if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw; const match = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/); if (!match) return ''; let [,d,m,y] = match; if (y.length === 2) y = '20' + y; const iso = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`; return Number.isNaN(Date.parse(iso + 'T12:00:00Z')) ? '' : iso; };
+  function importContentRows(rows, fallbackClientId) {
+    const headerIndex = rows.findIndex(row => row.some(value => ['postingdate','contentconcept','contentid'].includes(normalizedHeader(value)))); if (headerIndex < 0) throw new Error('Could not find a header row. Include Posting Date and Content Concept columns.');
+    const headers = rows[headerIndex].map(normalizedHeader), index = {}; for (const [field, aliases] of Object.entries(contentAliases)) index[field] = headers.findIndex(header => aliases.includes(header));
+    let imported = 0, skipped = 0; for (const row of rows.slice(headerIndex + 1)) {
+      const get = field => index[field] >= 0 ? String(row[index[field]] ?? '').trim() : ''; const postDate = normalizeImportDate(get('postDate')); if (!postDate) { if (row.some(Boolean)) skipped++; continue; }
+      const clientName = get('client'); let account = clientName && state.clients.find(c => c.name.trim().toLowerCase() === clientName.toLowerCase()); if (!account && clientName) { account = {id:uid(), name:clientName, active:true, manager:'', poc:'', writer:'', designer:'', editor:'', ads:''}; state.clients.push(account); }
+      const clientId = account?.id || fallbackClientId; if (!clientId) { skipped++; continue; } const c = state.clients.find(item => item.id === clientId);
+      const data = {}; for (const [field] of contentColumns) data[field] = get(field); const contentId = data.contentId || `CC-${String(state.entries.filter(e => e.contentCalendar).length + imported + 1).padStart(3,'0')}`;
+      const existing = state.entries.find(e => e.contentCalendar && e.clientId === clientId && e.contentId === contentId); const entry = {clientId, kind:'Feed', contentCalendar:true, contentId, serialNumber:data.serialNumber, postDate, deadline:normalizeImportDate(data.deadline), type:data.type || 'Static', objective:data.objective, title:data.title || data.content || contentId, content:data.content, copy:data.copy, reference:data.reference, gridData:data.gridData, assetReference:data.assetReference, explanation:data.explanation, editorName:data.editorName, remarks:data.remarks, approval:data.approval || 'Pending', others:data.others, status:data.approval || 'Planned', priority:'Medium', poc:c?.poc || '', writer:c?.writer || '', designer:c?.designer || '', assignee:c?.designer || ''};
+      if (existing) Object.assign(existing, entry); else state.entries.push({id:uid(), ...entry}); imported++;
+    } save(); return {imported, skipped};
+  }
+  function contentCalendar(b) {
+    const visible = filtered(state.entries.filter(e => e.contentCalendar && e.postDate?.startsWith(month)), {role:'all', person:'all'}).sort((a,c) => a.postDate.localeCompare(c.postDate) || String(a.serialNumber).localeCompare(String(c.serialNumber), undefined, {numeric:true}));
+    const [year, mon] = month.split('-').map(Number), label = new Date(year, mon - 1, 1).toLocaleString('en-IN', {month:'long',year:'numeric'});
+    let display = ''; if (contentCalendarView === 'table') display = `<div class="panel tablewrap content-sheet-wrap"><table class="table content-sheet"><thead><tr><th>Client</th>${contentColumns.map(([,name]) => `<th>${esc(name)}</th>`).join('')}<th>Action</th></tr></thead><tbody>${visible.map(e => `<tr><td><b>${esc(client(e.clientId))}</b></td>${contentColumns.map(([field]) => `<td>${field === 'reference' && /^https?:/i.test(e[field] || '') ? `<a href="${esc(e[field])}" target="_blank" rel="noopener">Open link</a>` : esc(e[field] || '—')}</td>`).join('')}<td><button class="linkbtn" data-content-edit="${esc(e.id)}">Edit</button></td></tr>`).join('') || `<tr><td colspan="19">No content found for this client and month.</td></tr>`}</tbody></table></div>`;
+    else { const start = new Date(year, mon - 1, 1).getDay(), days = new Date(year, mon, 0).getDate(), cells = Array(start).fill('<div class="day empty"></div>'); for (let day=1;day<=days;day++) { const date = `${month}-${String(day).padStart(2,'0')}`, items = visible.filter(e => e.postDate === date); cells.push(`<div class="day"><span class="date-head">${day}</span>${items.map(e => `<button class="entry content-entry" data-content-edit="${esc(e.id)}">${esc(client(e.clientId))}: ${esc(e.title)}<small>${esc(e.type)} · ${esc(e.approval || 'Pending')}</small></button>`).join('')}</div>`); } display = `<div class="panel calendar-panel"><div class="calendar">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<b class="muted calendar-weekday">${d}</b>`).join('')}${cells.join('')}</div></div>`; }
+    b.innerHTML = `<div class="toolbar"><div><h3>Client Content Calendar</h3><p class="muted">Import the writer's Excel sheet, then review content client-wise in a sheet or monthly calendar.</p></div><div class="controls"><button class="btn alt" id="contentPrev">← Previous</button><b>${esc(label)}</b><button class="btn alt" id="contentNext">Next →</button></div></div>${contentImportMessage ? `<div class="notice" role="status">${esc(contentImportMessage)}</div>` : ''}<div class="panel content-import"><div><h3>Import Excel sheet</h3><p class="muted">Supports .xlsx and .csv. Select a fallback client when the sheet has no Client column.</p></div><label>Client<select id="contentImportClient"><option value="">Choose client</option>${clientOpts(clientFilter === 'all' ? '' : clientFilter)}</select></label><label class="content-file">Excel / CSV file<input id="contentImportFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><button class="btn" id="contentImportButton">Import sheet</button></div><div class="toolbar"><div class="controls"><label>Client<select id="contentClient"><option value="all">All clients</option>${clientOpts(clientFilter)}</select></label><label>Month<input type="month" id="contentMonth" value="${esc(month)}"></label></div><div class="view-switch"><button class="btn ${contentCalendarView === 'table' ? '' : 'alt'}" data-content-view="table">Sheet view</button><button class="btn ${contentCalendarView === 'calendar' ? '' : 'alt'}" data-content-view="calendar">Month calendar</button></div></div><p class="muted">${visible.length} content item(s) in ${esc(label)}</p>${display}`;
+    b.querySelector('#contentClient').onchange = e => {clientFilter=e.target.value;render()}; b.querySelector('#contentMonth').onchange = e => {month=e.target.value;render()}; b.querySelector('#contentPrev').onclick=()=>{shift(-1)}; b.querySelector('#contentNext').onclick=()=>{shift(1)}; b.querySelectorAll('[data-content-view]').forEach(el=>el.onclick=()=>{contentCalendarView=el.dataset.contentView;render()}); b.querySelectorAll('[data-content-edit]').forEach(el=>el.onclick=()=>editEntry(el.dataset.contentEdit));
+    b.querySelector('#contentImportButton').onclick = async () => { const file=b.querySelector('#contentImportFile').files[0], fallback=b.querySelector('#contentImportClient').value; if (!file) return alert('Choose an Excel or CSV file.'); try { const rows=file.name.toLowerCase().endsWith('.csv') ? parseDelimited(await file.text()) : await parseXlsx(file); const result=importContentRows(rows,fallback); contentImportMessage=`Imported ${result.imported} row(s) from ${file.name}${result.skipped ? `; skipped ${result.skipped} row(s) without a valid date or client` : ''}.`; render(); } catch(error) { contentImportMessage='Import failed: '+error.message; render(); } };
+  }
   function alternateCalendar(b) {
     const kind=page==='Story Calendar'?'Story':'Feed';
     const anchor=selectedDay||today(); const base=new Date(anchor+'T12:00:00'); const weekDay=base.getDay();
@@ -1397,5 +1572,5 @@
     b.querySelectorAll('[data-add-calendar]').forEach(el=>el.onclick=()=>editEntry(null,kind,el.dataset.addCalendar));
     b.querySelectorAll('[data-edit-calendar]').forEach(el=>el.onclick=()=>editEntry(el.dataset.editCalendar));
   }
-  function render() { if (modal) closeModal(); shell() } render();
+  function render() { if (modal) closeModal(); shell(); if (page === 'Story Calendar') mountStoryImport(document.getElementById('body')); if (page === 'Caption & Scheduling') captionScheduling(document.getElementById('body')) } render();
 })();

@@ -62,12 +62,58 @@ function load(saved, options = {}) {
     adsDashboard, visibleAdCampaigns, adRunStatus, setAdRunStatus, editAdCampaign, adsOwner,
     setAdsView(value, date=value+'-01') { adsMonth=value;adsDay=date; },
     setFilters(role='all', person='all', client='all') { staffRoleFilter=role;personFilter=person;clientFilter=client; },
+    contentCalendar, parseDelimited, importContentRows, importStoryRows, importCaptionRows,
     setCalendar(value, kind='Calendar') { month=value;page=kind; }
   };})();`);
   assert.notEqual(instrumented, source, 'test instrumentation must find the initial render');
   vm.runInContext(instrumented, context);
   return { app: context.workflow, nodes, getNode, storage, context };
 }
+
+test('content calendar imports writer CSV rows with client mapping and extended columns', () => {
+  const {app} = load(undefined, {logged: 'admin'});
+  const rows = app.parseDelimited('Content ID,Client,Serial Number,Posting Date,Post Type,Objective,Content Concept,Content,Copy,Reference Link,Production Date,Editor,Notes,Approval\nCC-101,BIM Mantra,1,03/12/2026,Carousel,Reach,December launch,Launch creative,Book now,https://example.test/ref,01/12/2026,Riya,Writer note,Approved');
+  const result = app.importContentRows(rows, '');
+  assert.equal(result.imported, 1);
+  assert.equal(result.skipped, 0);
+  const entry = app.state.entries.find(item => item.contentId === 'CC-101');
+  assert.ok(entry.contentCalendar);
+  assert.equal(entry.clientId, 'c2');
+  assert.equal(entry.postDate, '2026-12-03');
+  assert.equal(entry.deadline, '2026-12-01');
+  assert.equal(entry.title, 'December launch');
+  assert.equal(entry.objective, 'Reach');
+  assert.equal(entry.editorName, 'Riya');
+  assert.equal(entry.approval, 'Approved');
+});
+
+test('story calendar import maps story sheet columns and updates matching Story IDs', () => {
+  const {app} = load(undefined, {logged: 'admin'});
+  const csv = 'Story ID,Client,Story Number,Posting Date,Story Title,Story Type,Content,Copy,Reference Link,Drive Link,Posting Time,Approval Status,Posting Status,Notes\nST-001,BIM Mantra,1,10/11/2026,Kitchen Prep,BTS / Shoot,Morning prep at the outlet,See how we start,https://example.test/ref,https://drive.test/file,10:00 am,Approved,Posted,Sample record';
+  const first = app.importStoryRows(app.parseDelimited(csv), '');
+  assert.equal(first.imported, 1); assert.equal(first.skipped, 0);
+  const story = app.state.entries.find(item => item.storyId === 'ST-001' && item.clientId === 'c2');
+  assert.equal(story.kind, 'Story'); assert.equal(story.postDate, '2026-11-10'); assert.equal(story.storyNumber, '1');
+  assert.equal(story.deadline, '2026-11-02', 'editing date is eight days before posting');
+  assert.equal(story.title, 'Kitchen Prep'); assert.equal(story.type, 'BTS / Shoot'); assert.equal(story.postingTime, '10:00 am');
+  assert.equal(story.approvalStatus, 'Approved'); assert.equal(story.postingStatus, 'Posted'); assert.equal(story.driveLink, 'https://drive.test/file');
+  const updated = app.parseDelimited(csv.replace('Kitchen Prep', 'Updated Kitchen Prep'));
+  app.importStoryRows(updated, '');
+  assert.equal(app.state.entries.filter(item => item.storyId === 'ST-001' && item.clientId === 'c2').length, 1);
+  assert.equal(story.title, 'Updated Kitchen Prep');
+});
+
+test('caption scheduling import maps publishing fields and updates matching content calendar rows', () => {
+  const {app} = load(undefined, {logged: 'admin'});
+  app.state.entries.push({id:'caption-entry', clientId:'c2', contentId:'CC-001', contentCalendar:true, kind:'Feed', title:'Product Launch', postDate:'2026-11-10', status:'Planned'});
+  app.state.tasks.push({id:'caption-task', entryId:'caption-entry', clientId:'c2', title:'Product Launch', postDate:'2026-11-10', status:'Planned'});
+  const rows = app.parseDelimited('Content ID,Client,Content Title,Content Type,Caption,SEO Keywords,Hashtags,CTA,Scheduled Date,Scheduled Time,Publishing Link,Live Post Link,Publishing Status,Notes,Planned Date (auto),Source Record\nCC-001,BIM Mantra,Product Launch,Reel,Final caption,best food near me,#SampleBrand,Visit us today,10/11/2026,6:00 pm,https://publish.test,https://live.test,Posted,Sample record,10/11/2026,https://source.test');
+  const result = app.importCaptionRows(rows, ''); assert.equal(result.imported, 1); assert.equal(result.skipped, 0);
+  const schedule = app.state.captionSchedules[0], entry = app.state.entries.find(item=>item.id==='caption-entry'), task=app.state.tasks.find(item=>item.id==='caption-task');
+  assert.equal(schedule.caption, 'Final caption'); assert.equal(schedule.scheduledTime, '6:00 pm'); assert.equal(schedule.publishingStatus, 'Posted');
+  assert.equal(entry.copy, 'Final caption'); assert.equal(entry.status, 'Posted'); assert.equal(entry.livePostLink, 'https://live.test');
+  assert.equal(task.copy, 'Final caption'); assert.equal(task.status, 'Posted');
+});
 
 function visibleOptions(html) {
   return Array.from(html.matchAll(/<option\b([^>]*)>([^<]*)<\/option>/g))
@@ -1309,7 +1355,7 @@ test('tasks and calendar items can be added on the selected date in the common s
     }}});
     const task = app.state.tasks.find(task => task.title === title);
     assert.ok(task); assert.equal(task.postDate, '2026-12-09'); 
-    assert.equal(task.deadline, '2026-12-09');
+    assert.equal(task.deadline, kind === 'Story' ? '2026-12-01' : '2026-12-09');
     assert.equal(task.designer, id(app, 'Suraj'));
     assert.equal(app.state.entries.length, before + (kind === 'Standalone' ? 0 : 1));
     if (kind === 'Standalone') assert.equal(task.entryId, undefined);
@@ -1471,11 +1517,11 @@ test('assigned POC requests design rework and designer timing preserves the comp
   assert.equal(designerSession.app.activeRework(task), undefined);
 });
 
-test('Tasks sheet shows the Rework column and only the assigned POC gets its action', () => {
+test('Tasks sheet shows editor remarks and rework controls only to the assigned POC', () => {
   const {app} = load(null, {logged: 'poc'});
   app.state.tasks = [{id: 'poc-design', clientId: 'c1', title: 'POC design', kind: 'Standalone', type: 'Static', deadline: app.today(), status: 'Done', poc: 'poc', designer: 'designer', assignee: 'designer'}];
   const body = node(); app.tasks(body);
-  assert.match(body.innerHTML, /<th>Rework<\/th>/);
+  assert.match(body.innerHTML, /<th>Remarks by Editors \/ Rework<\/th>/);
   assert.match(body.innerHTML, /data-request-rework="poc-design"/);
 
   const otherPoc = load(app.state, {logged: 'staff_vidhi'});
@@ -1500,10 +1546,11 @@ test('designer can see latest rework instructions and requesting POC after compl
 
 test('Performance renders per-round rework work time and total turnaround analysis', () => {
   const {app} = load(null, {logged: 'poc'});
+  const currentDate = app.today();
   app.state.tasks = [{
     id: 'analysis-design', clientId: 'c1', title: 'Analysis design', kind: 'Feed', type: 'Static',
     deadline: app.today(), status: 'Done', poc: 'poc', designer: 'designer', assignee: 'designer',
-    reworks: [{id: 'round-1', requestedAt: '2026-11-28T04:00:00.000Z', requestedBy: 'poc', reason: 'CTA', startedAt: '2026-11-28T05:00:00.000Z', completedAt: '2026-11-28T07:30:00.000Z', completedBy: 'designer'}]
+    reworks: [{id: 'round-1', requestedAt: currentDate + 'T04:00:00.000Z', requestedBy: 'poc', reason: 'CTA', startedAt: currentDate + 'T05:00:00.000Z', completedAt: currentDate + 'T07:30:00.000Z', completedBy: 'designer'}]
   }];
   const month = node(), day = node(), body = node();
   body.querySelector = selector => selector === '#performanceMonth' ? month : selector === '#performanceDay' ? day : null;
