@@ -407,7 +407,7 @@
   function syncTask(e) {
     let task = state.tasks.find(task => task.entryId === e.id);
     if (!task) {
-      task = state.calendarPlannedTasks.find(task => task.entryId === e.id) || {id: uid(), createdAt: new Date().toISOString()};
+      task = state.calendarPlannedTasks.find(task => task.entryId === e.id) || {id: uid()};
       state.calendarPlannedTasks = state.calendarPlannedTasks.filter(item => item !== task);
       state.tasks.push(task);
     }
@@ -569,13 +569,6 @@
     log('Rescheduled calendar entry', entry.title + ' · ' + field + ': ' + value);
     save(); render();
   }
-  function modernTaskRow(task) {
-    const code = task.taskCode || ('T-' + String(task.id || '').replace(/[^a-z0-9]/gi,'').slice(-4).toUpperCase());
-    const assigned = task.assignedDate || task.createdAt?.slice(0,10) || task.deadline || task.postDate || '';
-    const latestRework = reworkRounds(task).at(-1);
-    const check = (field,label) => `<label class="sheet-check" title="${label}"><input type="checkbox" data-task-check="${esc(task.id)}" data-check-field="${field}" ${task[field] ? 'checked' : ''}><span></span></label>`;
-    return `<tr data-tracking-task="${esc(task.id)}"><td class="task-id-cell"><button class="linkbtn" ${task.plannedEntry ? `data-entry="${esc(task.id)}"` : `data-task="${esc(task.id)}"`}>${esc(code)}</button></td><td>${esc(assigned ? dateLabel(assigned) : '—')}</td><td>${esc(client(task.clientId))}</td><td>${esc(task.type || task.kind || 'Manual')}</td><td>${esc(employee(task.poc))}</td><td>${esc(employee(task.writer))}</td><td class="tracking-task-title"><b>${esc(task.title)}</b>${carriedTask(task) ? '<br><span class="chip warn">Carried forward · incomplete</span>' : ''}${isOverdue(task) ? '<br><span class="chip red">Overdue</span>' : ''}</td><td>${esc(employee(task.designer || task.assignee))}</td><td>${task.reference ? `<a href="${esc(task.reference)}" target="_blank" rel="noopener">Open data</a>` : '—'}</td><td><span class="priority-cell priority-${esc(String(task.priority || 'Medium').toLowerCase().replace(/\W/g,''))}">${esc(task.priority || 'Medium')}</span></td><td><input class="tracking-date-input" type="date" aria-label="Final deadline for ${esc(task.title)}" data-task-date="${esc(task.id)}" data-date-field="deadline" value="${esc(task.deadline || '')}"></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="editorRemarks" value="${esc(task.editorRemarks || task.remarks || '')}" aria-label="Editor remarks">${latestRework?.reason ? `<div class="rework-detail"><strong>${activeRework(task) ? 'Current instructions' : 'Latest instructions'}:</strong> ${esc(latestRework.reason)}<br><small>Requested by ${esc(employee(latestRework.requestedBy))}</small></div>` : ''}${canRequestRework(task) && !activeRework(task) ? `<button class="linkbtn" data-request-rework="${esc(task.id)}">+ Rework</button>` : ''}</td><td class="sheet-check-cell">${check('changeC1','Change C1')}</td><td class="sheet-check-cell">${check('changeC2','Change C2')}</td><td class="sheet-check-cell">${check('changeC3','Change C3')}</td><td class="sheet-check-cell">${check('reviewFirstDraft','First draft review')}</td><td class="sheet-check-cell">${check('reviewInternal','Internal review')}</td><td class="sheet-check-cell">${check('reviewClient','Client approval')}</td><td class="sheet-check-cell">${check('reviewFinal','Final approval')}</td><td><span class="chip ${isOverdue(task) ? 'red' : ''}">${esc(task.status || 'To Do')}</span></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="delayReason" value="${esc(task.delayReason || '')}" aria-label="Delay reason"></td><td><input class="sheet-text-input" data-task-text="${esc(task.id)}" data-text-field="sheetNotes" value="${esc(task.sheetNotes || '')}" aria-label="Task notes"></td><td>${task.createdAt ? esc(new Date(task.createdAt).toLocaleString('en-IN')) : '—'}</td></tr>`;
-  }
   function tasks(b) {
     if (me()?.role === 'Ads Manager') { adsDashboard(b); return; }
     const rows = trackingRows(), groups = new Map();
@@ -588,7 +581,7 @@
     const people = (taskRoleFilter === 'all' ? state.employees.filter(person => person.active) : roleUsers(taskRoleFilter))
       .filter(person => !allowed || allowed.has(person.id));
     const kindOptions = [{value: 'all', label: 'All calendars + manual'}, {value: 'Feed', label: 'Feed calendar'}, {value: 'Story', label: 'Story calendar'}, {value: 'Ads', label: 'Ads calendar'}, {value: 'Standalone', label: 'Manual / pending tasks'}];
-    const taskRow = modernTaskRow; const legacyTaskRow = task => {
+    const taskRow = task => {
       const latestRework = reworkRounds(task).at(-1);
       return `<tr data-tracking-task="${esc(task.id)}">
       <td><input class="tracking-date-input" type="date" title="Changes the production deadline only; does not schedule a calendar post" aria-label="Production date for ${esc(task.title)}" data-task-date="${esc(task.id)}" data-date-field="deadline" value="${esc(task.deadline || '')}"></td>
@@ -621,8 +614,8 @@
       <label class="tracking-checkbox"><input id="includeIncomplete" type="checkbox" ${taskIncludeIncomplete ? 'checked' : ''} ${taskDateFilter ? '' : 'disabled'}>Include earlier incomplete and undated tasks for the selected date</label>
       <p class="muted" aria-live="polite">${rows.length} task(s) · ${taskDateFilter ? esc(dateLabel(taskDateFilter)) : taskMonthFilter ? esc(taskMonthFilter) : 'All dates'}${taskDateFilter && taskIncludeIncomplete ? ' + earlier incomplete work' : ''} · ${taskDateBasis === 'postDate' ? 'Grouped by posting date' : 'Grouped by production date; posting date used when no deadline is set'}</p>
       <div class="stats"><div class="card">Visible tasks<b>${rows.length}</b></div><div class="card">Incomplete<b>${rows.filter(isIncompleteTask).length}</b></div><div class="card">Carried forward<b>${rows.filter(carriedTask).length}</b></div><div class="card">Calendar linked<b>${rows.filter(task => task.entryId || task.plannedEntry).length}</b></div></div>
-      <div class="panel tablewrap task-sheet-panel"><table class="table tracking-table task-sheet-template"><thead><tr>${['Task ID', 'Date Assigned', 'Client', 'Type', 'POC', 'Content Lead', 'Tasks', 'Editor', 'Data in', 'Priority', 'Final Deadline', 'Remarks by Editors / Rework', 'C1', 'C2', 'C3', 'First Draft', 'Internal', 'Client', 'Final Approval', 'Task Status', 'Delay Reason', 'Notes', 'Task Added On (auto)'].map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>
-      ${Array.from(groups, ([date, items]) => `<tr class="tracking-date-heading"><td colspan="23"><div class="toolbar"><strong>${items.some(carriedTask) ? 'Earlier incomplete · ' : date === today() ? 'Today · ' : ''}${esc(dateLabel(date))} · ${items.length} task(s)</strong><button class="linkbtn" data-add-task-date="${esc(date)}">${date ? '+ Add on this date' : '+ Add pending task'}</button></div></td></tr>${items.map(taskRow).join('')}`).join('') || '<tr><td colspan="23">No tasks match these filters. Choose All dates or Show all work, or add a task on the selected date.</td></tr>'}
+      <div class="panel tablewrap"><table class="table tracking-table"><thead><tr>${['Production date', 'Posting date', 'Client', 'Calendar', 'Task / type', 'POC', 'Content', 'Designer', 'Editor / Ads owner', 'Status', 'Rework', 'Action'].map(label => `<th>${label}</th>`).join('')}</tr></thead><tbody>
+      ${Array.from(groups, ([date, items]) => `<tr class="tracking-date-heading"><td colspan="12"><div class="toolbar"><strong>${items.some(carriedTask) ? 'Earlier incomplete · ' : date === today() ? 'Today · ' : ''}${esc(dateLabel(date))} · ${items.length} task(s)</strong><button class="linkbtn" data-add-task-date="${esc(date)}">${date ? '+ Add on this date' : '+ Add pending task'}</button></div></td></tr>${items.map(taskRow).join('')}`).join('') || '<tr><td colspan="12">No tasks match these filters. Choose All dates or Show all work, or add a task on the selected date.</td></tr>'}
       </tbody></table></div>`;
     const bindSelect = (id, value, change) => {
       const field = document.getElementById(id); field.value = value;
@@ -660,9 +653,6 @@
     b.querySelectorAll('[data-task-date]').forEach(field => { field.onchange = () => rows.some(task => task.plannedEntry && task.id === field.dataset.taskDate)
       ? updatePlannedEntryDate(field.dataset.taskDate, field.dataset.dateField, field.value)
       : updateTaskDate(field.dataset.taskDate, field.dataset.dateField, field.value); });
-    const sheetRecord = id => state.tasks.find(item => item.id === id) || state.entries.find(item => item.id === id);
-    b.querySelectorAll('[data-task-check]').forEach(field => field.onchange = () => { const record=sheetRecord(field.dataset.taskCheck); if(!record)return; record[field.dataset.checkField]=field.checked; const linked=record.entryId&&state.entries.find(item=>item.id===record.entryId); if(linked)linked[field.dataset.checkField]=field.checked; save(); });
-    b.querySelectorAll('[data-task-text]').forEach(field => field.onchange = () => { const record=sheetRecord(field.dataset.taskText); if(!record)return; record[field.dataset.textField]=field.value; const linked=record.entryId&&state.entries.find(item=>item.id===record.entryId); if(linked)linked[field.dataset.textField]=field.value; save(); });
     document.getElementById('exportTasks').onclick = () => exportCsv(rows);
   }
   function exportCsv(rows) { const columns = ['deadline', 'postDate', 'clientId', 'kind', 'type', 'poc', 'title', 'writer', 'designer', 'assignee', 'reference', 'copy', 'priority', 'remarks', 'status', 'reworkCount', 'reworkTime', 'entryId']; const csv = [columns.join(','), ...rows.map(t => columns.map(c => { let v = c === 'clientId' ? client(t[c]) : ['poc', 'writer', 'designer', 'assignee'].includes(c) ? employee(t[c]) : c === 'reworkCount' ? reworkRounds(t).length : c === 'reworkTime' ? reworkSummary(t) : t[c] || ''; return '"' + String(v).replace(/"/g, '""') + '"' }).join(','))].join('\r\n'); let url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); let a = document.createElement('a'); a.href = url; a.download = 'DIGIVIK_Track_Sheet.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
@@ -845,10 +835,10 @@
         if (entry) Object.assign(entry, form);
         savedTask = task;
       } else if (form.kind !== 'Standalone') {
-        const entry = {id: uid(), createdAt: new Date().toISOString(), ...form}; state.entries.push(entry); syncTask(entry);
+        const entry = {id: uid(), ...form}; state.entries.push(entry); syncTask(entry);
         savedTask = state.tasks.find(task => task.entryId === entry.id);
       } else {
-        savedTask = {id: uid(), createdAt: new Date().toISOString(), ...form}; state.tasks.push(savedTask);
+        savedTask = {id: uid(), ...form}; state.tasks.push(savedTask);
       }
       const referenceFile = modal?.querySelector('[name=referenceUpload]')?.files?.[0]; if (referenceFile) storeCreative('ref:'+savedTask.id,referenceFile).catch(err=>alert('Reference image was not saved: '+err.message));
       if (creation.pending) { taskKindFilter = 'all'; taskStatusFilter = 'Pending'; }

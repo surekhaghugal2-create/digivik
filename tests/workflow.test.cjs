@@ -1517,11 +1517,11 @@ test('assigned POC requests design rework and designer timing preserves the comp
   assert.equal(designerSession.app.activeRework(task), undefined);
 });
 
-test('Tasks sheet shows editor remarks and rework controls only to the assigned POC', () => {
+test('Tasks sheet shows the Rework column and only the assigned POC gets its action', () => {
   const {app} = load(null, {logged: 'poc'});
   app.state.tasks = [{id: 'poc-design', clientId: 'c1', title: 'POC design', kind: 'Standalone', type: 'Static', deadline: app.today(), status: 'Done', poc: 'poc', designer: 'designer', assignee: 'designer'}];
   const body = node(); app.tasks(body);
-  assert.match(body.innerHTML, /<th>Remarks by Editors \/ Rework<\/th>/);
+  assert.match(body.innerHTML, /<th>Rework<\/th>/);
   assert.match(body.innerHTML, /data-request-rework="poc-design"/);
 
   const otherPoc = load(app.state, {logged: 'staff_vidhi'});
